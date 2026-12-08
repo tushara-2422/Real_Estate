@@ -29,6 +29,10 @@ html { -webkit-text-size-adjust: 100%; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
+/* no rubber-band jump at the top / bottom while the smooth scroll is gliding */
+html.lenis { overscroll-behavior-y: none; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 
 body {
   font-family: var(--font-body);
@@ -763,12 +767,13 @@ h1, h2, h3 {
 .no-motion .about__stage { height: auto; }
 .no-motion .chapter { grid-area: auto; margin-bottom: 40px; }
 
-@media (max-width: 1024px) {
+@media (max-width: 1024px) and (orientation: portrait) {
   .about__stage {
     grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto auto;
     align-items: start;
-    gap: 28px;
+    align-content: center; /* drawing + story sit together in the middle of the screen, like desktop */
+    gap: clamp(36px, 6vh, 56px);
   }
   .about__sheet { order: -1; padding: 26px 0 0 26px; }
   .about__titleblock { display: none; }
@@ -1160,13 +1165,16 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .cpanel:focus-visible .cpanel__cta { background: #fff; border-color: #fff; color: #14100c; }
 .cpanel:focus-visible { outline: 2px solid var(--c-gold); outline-offset: 3px; }
 
-@media (max-width: 900px) {
-  .cta5 { height: auto; min-height: 0; padding-top: 110px; padding-bottom: 48px; }
-  .cta5__panels { flex-direction: column; }
-  .cpanel, .cpanel.is-open { flex: none; height: 260px; }
-  .cpanel p, .cpanel__cta { opacity: 1; transform: none; }
-  .cpanel__more { grid-template-rows: 1fr; }
-  .cpanel img { transform: none; }
+/* phones & tablets: the same expanding panels, stacked vertically and still one screen tall */
+@media (max-width: 900px) and (orientation: portrait) {
+  .cta5 { min-height: 560px; padding-top: clamp(84px, 12vh, 110px); padding-bottom: clamp(16px, 3vh, 28px); gap: clamp(16px, 2.6vh, 24px); }
+  .cta5__panels { flex-direction: column; gap: 10px; }
+  .cpanel { flex: 1; min-height: 0; border-radius: 20px; }
+  .cpanel.is-open { flex: 3.2; }
+  .cpanel__body { left: 18px; right: 18px; bottom: 16px; }
+  .cpanel h3 { font-size: 18px; }
+  .cpanel p { margin-top: 6px; font-size: 13px; }
+  .cpanel__cta { margin-top: 12px; }
 }
 
 /* =========================================================
@@ -1246,5 +1254,27 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
   .foot3__cols { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 760px) {
-  .foot3__cols { grid-template-columns: 1fr; gap: 32px; }
+  .foot3__cols { grid-template-columns: 1fr 1fr; gap: 32px 20px; }
+  .foot3__cols > :nth-child(-n + 2) { grid-column: 1 / -1; }
+}
+
+/* =========================================================
+   EXTRA SCREEN TYPES
+   ========================================================= */
+/* portrait tablets: the hero house fills the width like on phones */
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  .hero__building { width: min(92vw, calc((95vh - 330px) * 1.654)); bottom: 10vh; }
+}
+/* phones held sideways / very short screens: keep desktop layouts, just tighter */
+@media (max-height: 520px) and (orientation: landscape) {
+  .cta5 { min-height: 0; padding-top: 64px; padding-bottom: 12px; gap: 12px; }
+  .cta5__head h2 { font-size: clamp(22px, 7vh, 34px); }
+  .cpanel h3 { font-size: 16px; }
+  .cpanel p { display: none; }
+  .cpanel__cta { margin-top: 8px; padding: 7px 14px; }
+  .about__stage { min-height: 0; padding-top: 64px; padding-bottom: 16px; }
+  .chapter h2 { font-size: clamp(22px, 7vh, 34px); }
+  .chapter p, .chapter__values li { font-size: 12.5px; }
+  .chapter__values li { padding: 5px 0; }
+  .callout__box small { display: none; }
 }

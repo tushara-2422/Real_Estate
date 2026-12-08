@@ -132,9 +132,32 @@
       stop();
       if (inView && !held && !document.hidden) timer = setInterval(() => openAt(current + 1), 3000);
     };
+    // touch: first tap opens a closed panel, a tap on the open one follows its link;
+    // the rotation picks up again a few seconds after the last tap
+    let lastTouch = 0;
+    let wasOpen = true;
+    let resumeT = null;
     cpanels.forEach((panel, i) => {
-      panel.addEventListener("mouseenter", () => { held = true; stop(); openAt(i); });
-      panel.addEventListener("focus", () => { held = true; stop(); openAt(i); });
+      panel.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse") return;
+        lastTouch = Date.now();
+        wasOpen = panel.classList.contains("is-open");
+        held = true;
+        stop();
+        clearTimeout(resumeT);
+        resumeT = setTimeout(() => { held = false; start(); }, 6000);
+      });
+      panel.addEventListener("click", (e) => {
+        if (Date.now() - lastTouch < 1000 && !wasOpen) { e.preventDefault(); openAt(i); }
+      });
+      panel.addEventListener("mouseenter", () => {
+        if (Date.now() - lastTouch < 1000) return; // emulated mouse event after a tap
+        held = true; stop(); openAt(i);
+      });
+      panel.addEventListener("focus", () => {
+        if (Date.now() - lastTouch < 1000) return;
+        held = true; stop(); openAt(i);
+      });
     });
     panelsWrap.addEventListener("mouseleave", () => { held = false; start(); });
     panelsWrap.addEventListener("focusout", (e) => {
@@ -188,7 +211,20 @@
   gsap.registerPlugin(ScrollTrigger);
 
   if (typeof window.Lenis !== "undefined") {
-    lenis = new Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 0.9 });
+    // Same silky glide everywhere: wheel/trackpad on desktop, and on phones the finger
+    // drag is followed 1:1 then released into a soft, iPhone-style momentum coast.
+    // Running touch through Lenis also keeps the pinned scenes perfectly in sync.
+    lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+      wheelMultiplier: 0.9,
+      syncTouch: true,
+      syncTouchLerp: 0.07,
+      touchInertiaMultiplier: 30,
+      touchMultiplier: 1,
+    });
+    // phones: the address bar showing/hiding must not re-measure and jump the pinned sections
+    ScrollTrigger.config({ ignoreMobileResize: true });
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((time) => lenis.raf(time * 1000));
     gsap.ticker.lagSmoothing(0);
